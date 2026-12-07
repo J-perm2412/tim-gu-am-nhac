@@ -1,19 +1,7 @@
 youtube_music_persona:
   target: dev
   outputs:
-    # Hướng 1: Modern Local Stack (DuckDB)
     dev:
       type: duckdb
       path: "{{ env_var('DUCKDB_PATH', '../data/warehouse/youtube_music.duckdb') }}"
       threads: 4
-
-    # Hướng 2 (Chuẩn bị sẵn khi nâng cấp lên Docker + PostgreSQL):
-    # postgres_prod:
-    #   type: postgres
-    #   host: "{{ env_var('PG_HOST', 'localhost') }}"
-    #   port: 5432
-    #   user: "{{ env_var('PG_USER', 'de_user') }}"
-    #   pass: "{{ env_var('PG_PASSWORD', 'de_password') }}"
-    #   dbname: "{{ env_var('PG_DB', 'youtube_music_dw') }}"
-    #   schema: analytics
-    #   threads: 4

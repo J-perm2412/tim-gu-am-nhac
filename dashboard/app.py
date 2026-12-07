@@ -70,7 +70,7 @@ def load_dashboard_data():
 # ========================== SIDEBAR CONTROLS ==========================
 cfg = get_settings()
 st.sidebar.title("⚙️ Điều khiển Pipeline")
-st.sidebar.caption("Hướng 1: Local Parquet + DuckDB + dbt + Dagster")
+st.sidebar.caption("Parquet • DuckDB • dbt • Dagster")
 
 uploaded_file = st.sidebar.file_uploader(
     "Nạp Google Takeout (watch-history.json / .html)",
