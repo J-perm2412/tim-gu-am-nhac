@@ -1,0 +1,11 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: "Tầng Raw được đồng bộ từ Bronze Parquet Lake"
+    tables:
+      - name: watch_events
+        description: "Sự kiện lịch sử xem video YouTube từ Google Takeout, Webhook và Poller"
+      - name: video_metadata
+        description: "Metadata video YouTube đã làm giàu thể loại, nghệ sĩ và phân loại âm nhạc"

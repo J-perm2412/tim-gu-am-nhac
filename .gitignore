@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Environment & Secrets
+.env
+oauth.json
+browser.json
+
+# Data Lake & Warehouse (Local)
+data/landing_takeout/*
+!data/landing_takeout/.gitkeep
+data/bronze/*
+!data/bronze/.gitkeep
+data/cache/*
+!data/cache/.gitkeep
+data/warehouse/*
+!data/warehouse/.gitkeep
+data/state/*
+!data/state/.gitkeep
+
+# dbt
+dbt_youtube_music/target/
+dbt_youtube_music/dbt_packages/
+dbt_youtube_music/logs/
+dbt_youtube_music/.user.yml
+.user.yml
+
+# Databases
+*.duckdb
+*.duckdb.wal
+
+# Dagster
+.dagster_home/
+dagster_home/

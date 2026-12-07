@@ -1,0 +1,55 @@
+version: 2
+
+models:
+  - name: dim_artists
+    description: "Bảng chiều Nghệ sĩ âm nhạc"
+    columns:
+      - name: artist_key
+        tests:
+          - unique
+          - not_null
+      - name: artist_name
+        tests:
+          - not_null
+
+  - name: dim_songs
+    description: "Bảng chiều Bài hát / Video nhạc trên YouTube"
+    columns:
+      - name: song_key
+        tests:
+          - unique
+          - not_null
+      - name: clean_song_title
+        tests:
+          - not_null
+
+  - name: dim_genres
+    description: "Bảng chiều Thể loại âm nhạc chính"
+    columns:
+      - name: genre_key
+        tests:
+          - unique
+          - not_null
+
+  - name: fct_plays
+    description: "Bảng sự kiện lượt nghe nhạc đã làm sạch và khử trùng lặp"
+    columns:
+      - name: event_id
+        tests:
+          - unique
+          - not_null
+      - name: song_key
+        tests:
+          - not_null
+      - name: played_at_local
+        tests:
+          - not_null
+
+  - name: mart_top_songs
+    description: "Bảng xếp hạng bài hát được nghe nhiều nhất"
+
+  - name: mart_top_genres
+    description: "Bảng xếp hạng thể loại nhạc được nghe nhiều nhất"
+
+  - name: mart_listening_rhythm
+    description: "Phân bố thói quen nghe nhạc theo khung giờ và thứ trong tuần"

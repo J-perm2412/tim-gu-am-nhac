@@ -1,0 +1,22 @@
+name: 'youtube_music_persona'
+version: '1.0.0'
+config-version: 2
+
+profile: 'youtube_music_persona'
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  youtube_music_persona:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table
