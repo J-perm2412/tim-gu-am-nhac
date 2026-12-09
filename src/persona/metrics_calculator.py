@@ -55,9 +55,20 @@ def compute_persona_metrics(settings: Settings | None = None) -> dict[str, Any]:
 
         top_songs_rows = conn.execute(
             """
-            SELECT clean_song_title, artist_name, primary_genre, play_count, total_listen_minutes, popularity_tier
+            SELECT clean_song_title, artist_name, primary_genre, play_count,
+                   total_listen_minutes, popularity_tier, youtube_url, video_id
             FROM mart_top_songs
             ORDER BY play_count DESC, total_listen_minutes DESC
+            LIMIT 10
+            """
+        ).fetchall()
+
+        least_songs_rows = conn.execute(
+            """
+            SELECT clean_song_title, artist_name, primary_genre, play_count,
+                   total_listen_minutes, popularity_tier, youtube_url, video_id
+            FROM mart_least_played_songs
+            ORDER BY play_count ASC, total_listen_minutes ASC, last_played_at ASC
             LIMIT 10
             """
         ).fetchall()
@@ -152,6 +163,20 @@ def compute_persona_metrics(settings: Settings | None = None) -> dict[str, Any]:
     dominant_time_bucket = max(time_buckets, key=time_buckets.get)
     peak_hour = int(peak_hour_row[0]) if peak_hour_row else 22
 
+    def _row_to_song_dict(r: tuple[Any, ...]) -> dict[str, Any]:
+        return {
+            "title": r[0],
+            "artist": r[1],
+            "genre": r[2],
+            "plays": int(r[3]),
+            "minutes": float(r[4]),
+            "youtube_url": r[6],
+            "video_id": r[7],
+        }
+
+    top_songs_list = [_row_to_song_dict(r) for r in top_songs_rows[:5]]
+    least_songs_list = [_row_to_song_dict(r) for r in least_songs_rows[:5]]
+
     return {
         "total_plays": int(total_plays),
         "total_listen_minutes": float(total_minutes),
@@ -175,16 +200,10 @@ def compute_persona_metrics(settings: Settings | None = None) -> dict[str, Any]:
         "dominant_time_bucket": dominant_time_bucket,
         "peak_hour": peak_hour,
         "top_moods": top_moods,
-        "top_songs": [
-            {
-                "title": r[0],
-                "artist": r[1],
-                "genre": r[2],
-                "plays": int(r[3]),
-                "minutes": float(r[4]),
-            }
-            for r in top_songs_rows[:5]
-        ],
+        "most_played_song": top_songs_list[0] if top_songs_list else None,
+        "least_played_song": least_songs_list[0] if least_songs_list else None,
+        "top_songs": top_songs_list,
+        "least_played_songs": least_songs_list,
         "top_artists": [
             {"artist": r[0], "plays": int(r[1]), "minutes": float(r[2])}
             for r in top_artists_rows

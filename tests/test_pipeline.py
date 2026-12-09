@@ -93,6 +93,24 @@ def test_idempotent_ingestion_and_enrichment(tmp_path: Path) -> None:
         cnt = conn.execute("SELECT COUNT(*) FROM raw.video_metadata WHERE is_music = TRUE").fetchone()[0]
         assert cnt > 0
 
+    # Verify dbt build + most/least played songs with YouTube URLs
+    from src.cli import run_dbt_build
+    from src.persona.metrics_calculator import compute_persona_metrics
+
+    run_dbt_build(test_settings)
+    metrics = compute_persona_metrics(test_settings)
+
+    most = metrics["most_played_song"]
+    least = metrics["least_played_song"]
+    assert most is not None and least is not None
+    assert most["plays"] >= least["plays"]
+    assert str(most["youtube_url"]).startswith("https://www.youtube.com/")
+    assert str(least["youtube_url"]).startswith("https://www.youtube.com/")
+
+    persona = build_and_persist_music_persona(test_settings)
+    assert most["youtube_url"] in persona.rule_based_narrative
+    assert least["youtube_url"] in persona.rule_based_narrative
+
 
 def test_dagster_definitions_load() -> None:
     from orchestration.definitions import defs

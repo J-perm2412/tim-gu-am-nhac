@@ -89,7 +89,7 @@ flowchart TD
 - **Core Warehouse & Marts (`Gold`):**
   - `fct_plays`: Bảng Fact lưu từng lượt nghe nhạc hợp lệ cùng thời lượng thưởng thức ước tính.
   - `dim_songs`, `dim_artists`, `dim_genres`: Các bảng chiều lưu thuộc tính bài hát, mức độ phổ biến (`indie_niche`, `popular`, `mainstream_megahit`), nghệ sĩ và thể loại.
-  - `mart_top_songs`, `mart_top_genres`, `mart_listening_rhythm`, `mart_music_persona`: Các bảng tổng hợp phục vụ Dashboard và phân tích hành vi.
+  - `mart_top_songs`, `mart_least_played_songs`, `mart_top_genres`, `mart_listening_rhythm`, `mart_music_persona`: Các bảng tổng hợp xếp hạng bài hát nghe nhiều nhất/ít nhất (kèm đường link YouTube trực tiếp), thể loại, khung giờ và hồ sơ hành vi phục vụ Dashboard.
 
 ### 2. Các chiều phân tích "Phong cách nghe nhạc" (Music Persona)
 Hệ thống kết hợp **thuật toán thống kê tập luật (Rule-based)** và **AI LLM (Gemini API)** dựa trên 5 chỉ số định lượng:

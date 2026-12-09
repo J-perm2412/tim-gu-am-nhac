@@ -46,7 +46,26 @@ models:
           - not_null
 
   - name: mart_top_songs
-    description: "Bảng xếp hạng bài hát được nghe nhiều nhất"
+    description: "Bảng xếp hạng bài hát được nghe nhiều nhất kèm đường dẫn YouTube"
+    columns:
+      - name: song_key
+        tests:
+          - unique
+          - not_null
+      - name: youtube_url
+        tests:
+          - not_null
+
+  - name: mart_least_played_songs
+    description: "Bảng xếp hạng bài hát được nghe ít nhất kèm đường dẫn YouTube"
+    columns:
+      - name: song_key
+        tests:
+          - unique
+          - not_null
+      - name: youtube_url
+        tests:
+          - not_null
 
   - name: mart_top_genres
     description: "Bảng xếp hạng thể loại nhạc được nghe nhiều nhất"

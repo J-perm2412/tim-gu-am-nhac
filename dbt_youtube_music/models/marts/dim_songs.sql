@@ -6,6 +6,28 @@ WITH music_videos AS (
 SELECT
     video_id AS song_key,
     video_id,
+    CASE
+        WHEN video_id LIKE 'v_%' THEN
+            'https://www.youtube.com/results?search_query=' ||
+            REPLACE(
+                REPLACE(
+                    REPLACE(
+                        REPLACE(
+                            REPLACE(
+                                REPLACE(clean_song_title || ' ' || artist_name, '%', '%25'),
+                                '&', '%26'
+                            ),
+                            '#', '%23'
+                        ),
+                        '(', '%28'
+                    ),
+                    ')', '%29'
+                ),
+                ' ', '+'
+            )
+        ELSE
+            'https://www.youtube.com/watch?v=' || video_id
+    END AS youtube_url,
     clean_song_title,
     raw_title,
     MD5(LOWER(TRIM(artist_name))) AS artist_key,

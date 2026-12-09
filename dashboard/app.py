@@ -19,7 +19,7 @@ from src.config import get_settings
 from src.persona.persona_profiler import generate_gemini_persona_narrative
 
 st.set_page_config(
-    page_title="YouTube Music Persona | Data Engineering Dashboard",
+    page_title="Tìm Gu Âm Nhạc | YouTube Music Persona Dashboard",
     page_icon="🎧",
     layout="wide",
 )
@@ -33,7 +33,27 @@ def load_dashboard_data():
 
     persona_payload = json.loads(persona_file.read_text(encoding="utf-8"))
     with duckdb.connect(str(cfg.duckdb_path), read_only=True) as conn:
+        existing_tables = {
+            r[0]
+            for r in conn.execute(
+                "SELECT table_name FROM information_schema.tables WHERE table_schema = 'main'"
+            ).fetchall()
+        }
         top_songs_df = conn.execute("SELECT * FROM mart_top_songs LIMIT 15").df()
+        if "mart_least_played_songs" in existing_tables:
+            least_songs_df = conn.execute(
+                "SELECT * FROM mart_least_played_songs LIMIT 15"
+            ).df()
+        else:
+            least_songs_df = conn.execute(
+                "SELECT * FROM mart_top_songs ORDER BY play_count ASC, total_listen_minutes ASC LIMIT 15"
+            ).df()
+
+        # Đảm bảo cột youtube_url luôn tồn tại ngay cả trên DB cũ chưa rebuild
+        for df in (top_songs_df, least_songs_df):
+            if "youtube_url" not in df.columns and "song_key" in df.columns:
+                df["youtube_url"] = "https://www.youtube.com/watch?v=" + df["song_key"].astype(str)
+
         top_genres_df = conn.execute("SELECT * FROM mart_top_genres").df()
         rhythm_df = conn.execute("SELECT * FROM mart_listening_rhythm").df()
         top_artists_df = conn.execute(
@@ -60,6 +80,7 @@ def load_dashboard_data():
         "persona": persona_payload["profile"],
         "metrics": persona_payload["detailed_metrics"],
         "top_songs": top_songs_df,
+        "least_songs": least_songs_df,
         "top_genres": top_genres_df,
         "rhythm": rhythm_df,
         "top_artists": top_artists_df,
@@ -111,6 +132,8 @@ if data is None:
 
 persona = data["persona"]
 metrics = data["metrics"]
+top_songs_df = data["top_songs"]
+least_songs_df = data["least_songs"]
 
 # Hero Header
 st.title(f"🎧 Phong cách nghe nhạc: {persona['archetype_title']}")
@@ -126,6 +149,32 @@ kpi5.metric(
     f"{metrics['non_music_videos_filtered']:,}",
     help="Số lượt xem vlog, gaming, tutorial công nghệ trên YouTube thường đã được tầng Enrichment lọc bỏ.",
 )
+
+# ========================== SPOTLIGHT: MOST & LEAST PLAYED SONGS ==========================
+if not top_songs_df.empty and not least_songs_df.empty:
+    most_row = top_songs_df.iloc[0]
+    least_row = least_songs_df.iloc[0]
+
+    spot_most, spot_least = st.columns(2)
+    with spot_most:
+        with st.container(border=True):
+            st.caption("🏆 BÀI HÁT ĐƯỢC NGHE NHIỀU NHẤT")
+            st.markdown(f"### {most_row['clean_song_title']}")
+            st.markdown(
+                f"👤 **{most_row['artist_name']}** · 🎸 `{most_row['primary_genre']}` · "
+                f"🔁 **{int(most_row['play_count'])} lượt nghe** (~{most_row['total_listen_minutes']} phút)"
+            )
+            st.link_button("▶️ Mở bài hát trên YouTube", str(most_row["youtube_url"]))
+
+    with spot_least:
+        with st.container(border=True):
+            st.caption("🌱 BÀI HÁT ĐƯỢC NGHE ÍT NHẤT")
+            st.markdown(f"### {least_row['clean_song_title']}")
+            st.markdown(
+                f"👤 **{least_row['artist_name']}** · 🎸 `{least_row['primary_genre']}` · "
+                f"🔉 **{int(least_row['play_count'])} lượt nghe** (~{least_row['total_listen_minutes']} phút)"
+            )
+            st.link_button("▶️ Mở bài hát trên YouTube", str(least_row["youtube_url"]))
 
 st.divider()
 
@@ -202,26 +251,48 @@ with col_narratives:
 
 st.divider()
 
-# ========================== TOP SONGS & TOP GENRES ==========================
+# ========================== MOST/LEAST SONGS & TOP GENRES ==========================
 col_songs, col_genres = st.columns([1.25, 1])
 
 with col_songs:
-    st.subheader("🎵 Top Bài hát được nghe nhiều nhất")
-    top_songs_plot = data["top_songs"].head(10).iloc[::-1]
-    top_songs_plot["label"] = (
-        top_songs_plot["clean_song_title"] + " — " + top_songs_plot["artist_name"]
+    st.subheader("🎵 Xếp hạng Bài hát (Nghe nhiều nhất & Ít nhất)")
+    tab_most_chart, tab_least_chart = st.tabs(
+        ["🔥 Top Nghe nhiều nhất", "🌱 Top Nghe ít nhất"]
     )
-    fig_songs = px.bar(
-        top_songs_plot,
-        x="play_count",
-        y="label",
-        color="primary_genre",
-        orientation="h",
-        labels={"play_count": "Số lượt nghe", "label": "Bài hát", "primary_genre": "Thể loại"},
-        height=420,
-    )
-    fig_songs.update_layout(margin=dict(l=10, r=10, t=10, b=10))
-    st.plotly_chart(fig_songs, use_container_width=True)
+
+    with tab_most_chart:
+        top_songs_plot = top_songs_df.head(10).iloc[::-1].copy()
+        top_songs_plot["label"] = (
+            top_songs_plot["clean_song_title"] + " — " + top_songs_plot["artist_name"]
+        )
+        fig_songs = px.bar(
+            top_songs_plot,
+            x="play_count",
+            y="label",
+            color="primary_genre",
+            orientation="h",
+            labels={"play_count": "Số lượt nghe", "label": "Bài hát", "primary_genre": "Thể loại"},
+            height=380,
+        )
+        fig_songs.update_layout(margin=dict(l=10, r=10, t=10, b=10))
+        st.plotly_chart(fig_songs, use_container_width=True)
+
+    with tab_least_chart:
+        least_songs_plot = least_songs_df.head(10).iloc[::-1].copy()
+        least_songs_plot["label"] = (
+            least_songs_plot["clean_song_title"] + " — " + least_songs_plot["artist_name"]
+        )
+        fig_least = px.bar(
+            least_songs_plot,
+            x="play_count",
+            y="label",
+            color="primary_genre",
+            orientation="h",
+            labels={"play_count": "Số lượt nghe", "label": "Bài hát", "primary_genre": "Thể loại"},
+            height=380,
+        )
+        fig_least.update_layout(margin=dict(l=10, r=10, t=10, b=10))
+        st.plotly_chart(fig_least, use_container_width=True)
 
 with col_genres:
     st.subheader("🎸 Thể loại nhạc nghe nhiều nhất")
@@ -230,7 +301,7 @@ with col_genres:
         values="play_count",
         names="genre_name",
         hole=0.45,
-        height=420,
+        height=430,
     )
     fig_genres.update_traces(textposition="inside", textinfo="percent+label")
     fig_genres.update_layout(margin=dict(l=10, r=10, t=10, b=10))
@@ -278,6 +349,51 @@ with col_heatmap:
     fig_heat.update_layout(margin=dict(l=10, r=10, t=10, b=10))
     st.plotly_chart(fig_heat, use_container_width=True)
 
-# Detailed Table
-with st.expander("📋 Xem bảng dữ liệu chi tiết Top Bài hát (từ Gold table `mart_top_songs`)"):
-    st.dataframe(data["top_songs"], use_container_width=True)
+# ========================== DETAILED TABLES WITH YOUTUBE LINKS ==========================
+st.divider()
+st.subheader("🔗 Danh sách Bài hát chi tiết & Đường dẫn YouTube")
+
+display_cols = [
+    "clean_song_title",
+    "artist_name",
+    "primary_genre",
+    "play_count",
+    "total_listen_minutes",
+    "youtube_url",
+    "last_played_at",
+]
+
+song_col_config = {
+    "clean_song_title": st.column_config.TextColumn("Tên bài hát"),
+    "artist_name": st.column_config.TextColumn("Nghệ sĩ"),
+    "primary_genre": st.column_config.TextColumn("Thể loại"),
+    "play_count": st.column_config.NumberColumn("Số lượt nghe"),
+    "total_listen_minutes": st.column_config.NumberColumn("Tổng phút nghe", format="%.1f"),
+    "youtube_url": st.column_config.LinkColumn(
+        "Link YouTube",
+        display_text="▶️ Mở trên YouTube",
+    ),
+    "last_played_at": st.column_config.DatetimeColumn("Lần nghe gần nhất"),
+}
+
+tab_tbl_most, tab_tbl_least = st.tabs(
+    ["🔥 Bảng Bài hát Nghe nhiều nhất", "🌱 Bảng Bài hát Nghe ít nhất"]
+)
+
+with tab_tbl_most:
+    cols_most = [c for c in display_cols if c in top_songs_df.columns]
+    st.dataframe(
+        top_songs_df[cols_most],
+        column_config=song_col_config,
+        hide_index=True,
+        use_container_width=True,
+    )
+
+with tab_tbl_least:
+    cols_least = [c for c in display_cols if c in least_songs_df.columns]
+    st.dataframe(
+        least_songs_df[cols_least],
+        column_config=song_col_config,
+        hide_index=True,
+        use_container_width=True,
+    )

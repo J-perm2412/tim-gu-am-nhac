@@ -26,7 +26,9 @@ def build_rule_based_persona(metrics: dict[str, Any]) -> tuple[str, str, str, li
     vn_share = float(metrics["vietnamese_share_pct"])
 
     top_genre = metrics["top_genres"][0]["genre"] if metrics["top_genres"] else "V-Pop"
-    top_song = metrics["top_songs"][0] if metrics["top_songs"] else {"title": "N/A", "artist": "N/A", "plays": 0}
+    default_song = {"title": "N/A", "artist": "N/A", "plays": 0, "youtube_url": "https://www.youtube.com"}
+    most_song = metrics.get("most_played_song") or (metrics["top_songs"][0] if metrics.get("top_songs") else default_song)
+    least_song = metrics.get("least_played_song") or (metrics["least_played_songs"][0] if metrics.get("least_played_songs") else default_song)
     top_artist = metrics["top_artists"][0]["artist"] if metrics["top_artists"] else "N/A"
     moods_str = ", ".join(metrics["top_moods"][:3]) or "chill"
 
@@ -55,30 +57,22 @@ def build_rule_based_persona(metrics: dict[str, Any]) -> tuple[str, str, str, li
     # Quantitative Behavioral Traits
     traits = [
         (
+            f"Bài hát nghe nhiều nhất: [{most_song['title']} — {most_song['artist']}]({most_song['youtube_url']}) "
+            f"({most_song['plays']} lượt nghe)."
+        ),
+        (
+            f"Bài hát nghe ít nhất: [{least_song['title']} — {least_song['artist']}]({least_song['youtube_url']}) "
+            f"(chỉ {least_song['plays']} lượt nghe)."
+        ),
+        (
             f"Gu chủ đạo: {top_genre} chiếm ưu thế, đi cùng sắc thái cảm xúc '{moods_str}'."
         ),
         (
-            f"Chỉ số chung thủy (Repeat Score): {repeat_score}/100 — "
-            + (
-                f"Rất 'lụy' bài quen, Top 5 bài đầu bảng chiếm tới {metrics['top5_concentration_pct']}% tổng lượt nghe."
-                if repeat_score >= 50
-                else f"Thích khám phá mới mẻ với {metrics['unique_songs']} bài hát khác nhau."
-            )
-        ),
-        (
-            f"Độ đa dạng thể loại (Shannon Entropy): {diversity}/100 — "
-            + (
-                "Trải rộng nhiều màu sắc âm nhạc từ Á sang Âu."
-                if diversity >= 68
-                else "Tập trung sâu vào những dòng nhạc hợp tần số nhất."
-            )
+            f"Chỉ số chung thủy (Repeat Score): {repeat_score}/100 | Độ đa dạng thể loại (Shannon Entropy): {diversity}/100."
         ),
         (
             f"Nhịp sinh học âm nhạc: Cao điểm lúc {metrics['peak_hour']}h00 ({TIME_BUCKET_LABELS_VI.get(metrics['dominant_time_bucket'], '')}), "
-            f"tỷ lệ nghe đêm khuya đạt {late_night}%."
-        ),
-        (
-            f"Bản sắc ngôn ngữ & Indie: {vn_share}% nhạc Việt | {indie_pct}% mang màu sắc Indie/Niche."
+            f"tỷ lệ nghe đêm khuya đạt {late_night}% ({vn_share}% nhạc Việt | {indie_pct}% Indie/Niche)."
         ),
     ]
 
@@ -86,10 +80,12 @@ def build_rule_based_persona(metrics: dict[str, Any]) -> tuple[str, str, str, li
         f"Dựa trên {metrics['total_plays']} lượt nghe nhạc đã được lọc sạch từ hoạt động YouTube "
         f"(tương đương ~{metrics['total_listen_hours']} giờ thưởng thức âm nhạc và đã tự động loại bỏ "
         f"{metrics['non_music_videos_filtered']} lượt xem video phi âm nhạc), phong cách của bạn mang đậm dấu ấn của một **{title}**.\n\n"
-        f"Trái tim playlist của bạn xoay quanh **{top_genre}**, dẫn đầu bởi nghệ sĩ **{top_artist}** và ca khúc "
-        f"được bật lại nhiều nhất là *\"{top_song['title']}\"* ({top_song['artist']} — {top_song['plays']} lần). "
+        f"Trái tim playlist của bạn xoay quanh **{top_genre}**, dẫn đầu bởi nghệ sĩ **{top_artist}**. "
+        f"Ca khúc được bạn 'cày' nhiều nhất là **[“{most_song['title']}” — {most_song['artist']}]({most_song['youtube_url']})** "
+        f"với **{most_song['plays']} lần** phát lại, trong khi **[“{least_song['title']}” — {least_song['artist']}]({least_song['youtube_url']})** "
+        f"là giai điệu ít được chạm tới nhất (chỉ **{least_song['plays']} lần** nghe). "
         f"Với chỉ số Repeat Loyalty đạt **{repeat_score}/100** cùng độ đa dạng thể loại **{diversity}/100**, "
-        f"bạn là kiểu người {'vừa có một nhóm bài hát trú ẩn quen thuộc để tìm về mỗi khi cần đồng cảm, vừa biết đan xen các gia vị như Lofi hay R&B tùy tâm trạng' if 45 <= diversity <= 85 else 'có định hướng thẩm mỹ âm nhạc cực kỳ rõ nét và nhất quán'}.\n\n"
+        f"bạn là kiểu người {'vừa có một nhóm bài hát trú ẩn quen thuộc để tìm về mỗi khi cần đồng cảm, vừa biết đan xen các gia vị mới tùy tâm trạng' if 45 <= diversity <= 85 else 'có định hướng thẩm mỹ âm nhạc cực kỳ rõ nét và nhất quán'}.\n\n"
         f"Điểm thú vị nhất nằm ở đồng hồ sinh học: khung giờ vàng của bạn rơi vào khoảng **{metrics['peak_hour']}h**, "
         f"với **{late_night}%** thời lượng nghe diễn ra sau 23h đêm. Âm nhạc trên YouTube với bạn không chỉ là giải trí nền, "
         f"mà là không gian riêng tư để tập trung ban ngày và lắng đọng cảm xúc khi đêm xuống."
@@ -110,11 +106,15 @@ def generate_gemini_persona_narrative(
 
     prompt = (
         "Bạn là một chuyên gia phân tích âm nhạc kiêm copywriter của 'YouTube Music Wrapped'. "
-        "Hãy viết một bản phân tích 'Phong cách nghe nhạc' bằng tiếng Việt (khoảng 180 - 250 từ, chia 3 đoạn ngắn súc tích, "
-        "giọng văn tinh tế, cuốn hút, sâu sắc) dựa CHÍNH XÁC trên dữ liệu thống kê sau đây (tuyệt đối không bịa số liệu):\n\n"
+        "Hãy viết một bản phân tích 'Phong cách nghe nhạc' bằng tiếng Việt (khoảng 180 - 260 từ, chia 3 đoạn ngắn súc tích, "
+        "giọng văn tinh tế, cuốn hút, sâu sắc) dựa CHÍNH XÁC trên dữ liệu thống kê sau đây (tuyệt đối không bịa số liệu, "
+        "và hãy chèn link Markdown [Tên bài hát](youtube_url) cho cả bài hát nghe nhiều nhất lẫn bài hát nghe ít nhất):\n\n"
         f"- Nhãn phong cách gợi ý từ hệ thống thống kê: {rule_title}\n"
         f"- Tổng lượt nghe nhạc: {metrics['total_plays']} lượt (~{metrics['total_listen_hours']} giờ, qua {metrics['active_days']} ngày hoạt động)\n"
+        f"- Bài hát nghe nhiều nhất: {json.dumps(metrics.get('most_played_song'), ensure_ascii=False)}\n"
+        f"- Bài hát nghe ít nhất: {json.dumps(metrics.get('least_played_song'), ensure_ascii=False)}\n"
         f"- Top 5 bài hát nghe nhiều nhất: {json.dumps(metrics['top_songs'], ensure_ascii=False)}\n"
+        f"- Top 5 bài hát nghe ít nhất: {json.dumps(metrics.get('least_played_songs', []), ensure_ascii=False)}\n"
         f"- Top nghệ sĩ: {json.dumps(metrics['top_artists'], ensure_ascii=False)}\n"
         f"- Top thể loại: {json.dumps(metrics['top_genres'], ensure_ascii=False)}\n"
         f"- Chỉ số chung thủy (Repeat Score): {metrics['repeat_loyalty_score']}/100\n"
@@ -133,7 +133,7 @@ def generate_gemini_persona_narrative(
                 params={"key": api_key},
                 json={
                     "contents": [{"parts": [{"text": prompt}]}],
-                    "generationConfig": {"temperature": 0.7, "maxOutputTokens": 700},
+                    "generationConfig": {"temperature": 0.7, "maxOutputTokens": 750},
                 },
             )
             resp.raise_for_status()
@@ -192,6 +192,9 @@ def build_and_persist_music_persona(settings: Settings | None = None) -> Persona
         encoding="utf-8",
     )
 
+    most_song = metrics.get("most_played_song") or {}
+    least_song = metrics.get("least_played_song") or {}
+
     # Also persist Gold table `mart_music_persona` inside DuckDB
     with duckdb.connect(str(cfg.duckdb_path)) as conn:
         conn.execute(
@@ -201,6 +204,10 @@ def build_and_persist_music_persona(settings: Settings | None = None) -> Persona
                 archetype_code VARCHAR,
                 archetype_title VARCHAR,
                 archetype_tagline VARCHAR,
+                most_played_song VARCHAR,
+                most_played_youtube_url VARCHAR,
+                least_played_song VARCHAR,
+                least_played_youtube_url VARCHAR,
                 repeat_loyalty_score DOUBLE,
                 genre_diversity_score DOUBLE,
                 indie_affinity_pct DOUBLE,
@@ -215,13 +222,17 @@ def build_and_persist_music_persona(settings: Settings | None = None) -> Persona
         )
         conn.execute(
             """
-            INSERT INTO mart_music_persona VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+            INSERT INTO mart_music_persona VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
             """,
             [
                 result.generated_at.isoformat(),
                 result.archetype_code,
                 result.archetype_title,
                 result.archetype_tagline,
+                f"{most_song.get('title', '')} - {most_song.get('artist', '')}",
+                most_song.get("youtube_url", ""),
+                f"{least_song.get('title', '')} - {least_song.get('artist', '')}",
+                least_song.get("youtube_url", ""),
                 float(metrics["repeat_loyalty_score"]),
                 float(metrics["genre_diversity_score"]),
                 float(metrics["indie_affinity_pct"]),

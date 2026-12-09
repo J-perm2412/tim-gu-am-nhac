@@ -1,5 +1,10 @@
 SELECT
     f.song_key,
+    s.video_id,
+    CASE
+        WHEN s.video_id LIKE 'v_%' THEN s.youtube_url
+        ELSE COALESCE(MAX(f.video_url), s.youtube_url)
+    END AS youtube_url,
     s.clean_song_title,
     s.artist_name,
     s.primary_genre,
@@ -17,6 +22,8 @@ INNER JOIN {{ ref('dim_songs') }} s
     ON f.song_key = s.song_key
 GROUP BY
     f.song_key,
+    s.video_id,
+    s.youtube_url,
     s.clean_song_title,
     s.artist_name,
     s.primary_genre,
